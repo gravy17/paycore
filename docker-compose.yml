@@ -1,9 +1,6 @@
 services:
   paycore.api:
     image: ${DOCKER_REGISTRY-}paycoreapi:${IMAGE_TAG}
-    build:
-      context: .
-      dockerfile: src/PayCore.Api/Dockerfile
     ports:
       - "8080:8080"
       - "8081:8081"
