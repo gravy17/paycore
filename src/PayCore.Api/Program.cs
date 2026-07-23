@@ -23,10 +23,22 @@ var connectionString = builder.Configuration.GetConnectionString("PayCoreDb")
     ?? throw new InvalidOperationException("Connection string 'PayCoreDb' not found.");
 
 builder.Services.AddDbContext<PayCoreDbContext>(opts =>
-    opts.UseSqlServer(connectionString));
+    opts.UseSqlServer(connectionString, sqlOptions =>
+    {
+        sqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(30),
+            errorNumbersToAdd: null);
+    }));
 
 builder.Services.AddDbContext<AuditDbContext>(opts =>
-    opts.UseSqlServer(connectionString));
+    opts.UseSqlServer(connectionString, sqlOptions =>
+    {
+        sqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(30),
+            errorNumbersToAdd: null);
+    }));
 
 // ── Auth ──────────────────────────────────────────────────────────────────
 // OwnerContext is scoped — holds the resolved OwnerId for the current request
@@ -108,7 +120,7 @@ app.UseMiddleware<ApiKeyMiddleware>();
 app.MapControllers();
 
 // ── Database migration on startup (dev only) ─────────────────────────────
-if (app.Environment.IsDevelopment())
+if (!app.Environment.IsProduction())
 {
     using var scope = app.Services.CreateScope();
     var payCoreDb   = scope.ServiceProvider.GetRequiredService<PayCoreDbContext>();
