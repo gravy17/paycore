@@ -37,6 +37,7 @@ public class WebhookDispatchWorkerTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton(_payCoreDb);
         services.AddSingleton(_auditDb);
+        services.AddSingleton<IHmacSignatureService>(_hmac);
         _scopeFactory = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
 
         _config = new ConfigurationBuilder()
@@ -126,7 +127,7 @@ public class WebhookDispatchWorkerTests : IDisposable
         factoryMock.Setup(f => f.CreateClient("WebhookClient")).Returns(httpClient);
 
         var worker = new WebhookDispatchWorker(
-            _scopeFactory, _config, factoryMock.Object, _hmac,
+            _scopeFactory, _config, factoryMock.Object,
             NullLogger<WebhookDispatchWorker>.Instance);
 
         await worker.StartAsync(CancellationToken.None);
@@ -195,7 +196,7 @@ public class WebhookDispatchWorkerTests : IDisposable
         factoryMock.Setup(f => f.CreateClient("WebhookClient")).Returns(httpClient);
 
         return new WebhookDispatchWorker(
-            _scopeFactory, _config, factoryMock.Object, _hmac,
+            _scopeFactory, _config, factoryMock.Object,
             NullLogger<WebhookDispatchWorker>.Instance);
     }
 

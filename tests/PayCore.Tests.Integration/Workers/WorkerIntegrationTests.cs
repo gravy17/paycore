@@ -4,6 +4,8 @@ using PayCore.Api.Features.Transfers;
 using PayCore.Api.Features.Transfers.Models;
 using PayCore.Api.Infrastructure.Data;
 using PayCore.Tests.Integration.Helpers;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Xunit;
 
 namespace PayCore.Tests.Integration.Workers;
@@ -16,6 +18,13 @@ namespace PayCore.Tests.Integration.Workers;
 /// </summary>
 public class WorkerIntegrationTests : IClassFixture<DatabaseFixture>
 {
+    // ReadFromJsonAsync<T>() with no options is case-SENSITIVE by default and
+    // won't match this API's camelCase JSON output against PascalCase record
+    // properties — every property would silently come back at its default
+    // value (Guid.Empty, null, etc.) instead of throwing, which is worse.
+    private static readonly JsonSerializerOptions JsonOpts =
+        new(JsonSerializerDefaults.Web);
+
     private readonly DatabaseFixture _fixture;
 
     public WorkerIntegrationTests(DatabaseFixture fixture)
@@ -26,8 +35,8 @@ public class WorkerIntegrationTests : IClassFixture<DatabaseFixture>
     [Fact]
     public async Task ProcessAsync_PendingTransfer_CompletesAndUpdatesBalances()
     {
-        var (srcId, destId) = await SeedData.CreateAccountPairAsync(_fixture.Factory);
-        var transfer        = await InitiateTransferAsync(srcId, destId, "NGN", 10_000m);
+        var (srcId, destId, apiKey) = await SeedData.CreateAccountPairAsync(_fixture.Factory);
+        var transfer = await InitiateTransferAsync(srcId, destId, "NGN", 10_000m, apiKey);
 
         await ProcessTransferAsync(transfer.Id);
 
@@ -45,10 +54,10 @@ public class WorkerIntegrationTests : IClassFixture<DatabaseFixture>
     [Fact]
     public async Task ProcessAsync_InsufficientFunds_SetsStatusToFailed()
     {
-        var (srcId, destId) = await SeedData.CreateAccountPairAsync(_fixture.Factory);
+        var (srcId, destId, apiKey) = await SeedData.CreateAccountPairAsync(_fixture.Factory);
 
         // Transfer more than the seeded 500k balance
-        var transfer = await InitiateTransferAsync(srcId, destId, "NGN", 999_999m);
+        var transfer = await InitiateTransferAsync(srcId, destId, "NGN", 999_999m, apiKey);
         await ProcessTransferAsync(transfer.Id);
 
         using var scope = _fixture.Factory.Services.CreateScope();
@@ -66,8 +75,8 @@ public class WorkerIntegrationTests : IClassFixture<DatabaseFixture>
     [Fact]
     public async Task ProcessAsync_AlreadyCompleted_DoesNotReprocess()
     {
-        var (srcId, destId) = await SeedData.CreateAccountPairAsync(_fixture.Factory);
-        var transfer        = await InitiateTransferAsync(srcId, destId, "NGN", 5_000m);
+        var (srcId, destId, apiKey) = await SeedData.CreateAccountPairAsync(_fixture.Factory);
+        var transfer = await InitiateTransferAsync(srcId, destId, "NGN", 5_000m, apiKey);
 
         // Process once — should complete
         await ProcessTransferAsync(transfer.Id);
@@ -97,12 +106,13 @@ public class WorkerIntegrationTests : IClassFixture<DatabaseFixture>
         using var client = _fixture.Factory.CreateClient();
         var srcResp = await client.PostAsJsonAsync("/api/accounts",
             new { ownerId = $"ngn-{Guid.NewGuid()}", currency = "NGN" });
-        var src = (await srcResp.Content.ReadFromJsonAsync<dynamic>())!;
-        Guid srcId = Guid.Parse(src.GetProperty("id").GetString()!);
+        var src = await srcResp.Content.ReadFromJsonAsync<JsonElement>();
+        Guid srcId       = Guid.Parse(src.GetProperty("id").GetString()!);
+        string srcApiKey = src.GetProperty("apiKey").GetString()!;
 
         var destResp = await client.PostAsJsonAsync("/api/accounts",
             new { ownerId = $"usd-{Guid.NewGuid()}", currency = "USD" });
-        var dest = (await destResp.Content.ReadFromJsonAsync<dynamic>())!;
+        var dest = await destResp.Content.ReadFromJsonAsync<JsonElement>();
         Guid destId = Guid.Parse(dest.GetProperty("id").GetString()!);
 
         // Seed balance
@@ -110,7 +120,7 @@ public class WorkerIntegrationTests : IClassFixture<DatabaseFixture>
         srcAccount!.Balance = 1_000_000m;
         await db.SaveChangesAsync();
 
-        var transfer = await InitiateTransferAsync(srcId, destId, "NGN", 100_000m);
+        var transfer = await InitiateTransferAsync(srcId, destId, "NGN", 100_000m, srcApiKey);
         await ProcessTransferAsync(transfer.Id);
 
         using var verifyScope = _fixture.Factory.Services.CreateScope();
@@ -128,9 +138,9 @@ public class WorkerIntegrationTests : IClassFixture<DatabaseFixture>
     // ── Helpers ───────────────────────────────────────────────────────────
 
     private async Task<TransferResponse> InitiateTransferAsync(
-        Guid srcId, Guid destId, string currency, decimal amount)
+        Guid srcId, Guid destId, string currency, decimal amount, string apiKey)
     {
-        using var client = _fixture.Factory.CreateClient();
+        using var client = SeedData.CreateAuthenticatedClient(_fixture.Factory, apiKey);
         var response = await client.PostAsJsonAsync("/api/transfers", new
         {
             idempotencyKey       = Guid.NewGuid().ToString(),
@@ -140,16 +150,13 @@ public class WorkerIntegrationTests : IClassFixture<DatabaseFixture>
             amount
         });
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<TransferResponse>())!;
+        return (await response.Content.ReadFromJsonAsync<TransferResponse>(JsonOpts))!;
     }
 
     private async Task ProcessTransferAsync(Guid transferId)
     {
-        using var scope   = _fixture.Factory.Services.CreateScope();
-        var db            = scope.ServiceProvider.GetRequiredService<PayCoreDbContext>();
-        var transferSvc   = scope.ServiceProvider.GetRequiredService<ITransferService>();
-        var transfer      = await db.Transfers.FindAsync(transferId);
-        if (transfer is not null)
-            await transferSvc.ProcessAsync(transfer);
+        using var scope = _fixture.Factory.Services.CreateScope();
+        var transferSvc = scope.ServiceProvider.GetRequiredService<ITransferService>();
+        await transferSvc.ProcessAsync(transferId);
     }
 }

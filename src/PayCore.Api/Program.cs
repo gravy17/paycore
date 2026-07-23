@@ -45,6 +45,8 @@ builder.Services.AddScoped<PayCore.Api.Features.Transfers.ITransferService,
                             PayCore.Api.Features.Transfers.TransferService>();
 builder.Services.AddScoped<PayCore.Api.Features.Webhooks.IWebhookService,
                             PayCore.Api.Features.Webhooks.WebhookService>();
+builder.Services.AddScoped<PayCore.Api.Features.Accounts.Funding.IAccountFundingService,
+                            PayCore.Api.Features.Accounts.Funding.AccountFundingService>();
 
 // ── Background Workers ────────────────────────────────────────────────────
 builder.Services.AddHostedService<TransferProcessorWorker>();
@@ -67,27 +69,19 @@ builder.Services.AddSwaggerGen(c =>
     });
 
     // Document the ApiKey auth scheme in Swagger
-    c.AddSecurityDefinition("ApiKey", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    c.AddSecurityDefinition("ApiKey", new Microsoft.OpenApi.OpenApiSecurityScheme
     {
         Name        = "Authorization",
-        Type        = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
-        In          = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Type        = Microsoft.OpenApi.SecuritySchemeType.ApiKey,
+        In          = Microsoft.OpenApi.ParameterLocation.Header,
         Description = "API key authentication. Format: 'ApiKey {your-key}'"
     });
 
-    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    // Swashbuckle.AspNetCore 10+ (Microsoft.OpenApi 2.x) requires the requirement to be built
+    // from a reference resolved against the OpenApiDocument, rather than a bare Reference object.
+    c.AddSecurityRequirement(document => new Microsoft.OpenApi.OpenApiSecurityRequirement
     {
-        {
-            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
-            {
-                Reference = new Microsoft.OpenApi.Models.OpenApiReference
-                {
-                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
-                    Id   = "ApiKey"
-                }
-            },
-            []
-        }
+        [new Microsoft.OpenApi.OpenApiSecuritySchemeReference("ApiKey", document)] = []
     });
 });
 
@@ -97,17 +91,20 @@ builder.Services.AddHttpClient("WebhookClient")
 var app = builder.Build();
 
 // ── Middleware pipeline ───────────────────────────────────────────────────
-// Order matters: exception handler first, then auth
+// Order matters. Static assets (homepage, docs, Postman files) and Swagger
+// are public documentation surfaces — they must run BEFORE ApiKeyMiddleware,
+// or every JS/CSS/JSON asset they depend on gets 401'd, which is what was
+// causing the blank page at /swagger/index.html.
 app.UseMiddleware<ExceptionHandlingMiddleware>();
-app.UseMiddleware<ApiKeyMiddleware>();
-
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "PayCore API v1"));
-}
-
 app.UseHttpsRedirection();
+
+app.UseDefaultFiles();   // serves wwwroot/index.html at "/"
+app.UseStaticFiles();    // serves wwwroot/** (docs, postman collection, css)
+
+app.UseSwagger();
+app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "PayCore API v1"));
+
+app.UseMiddleware<ApiKeyMiddleware>();
 app.MapControllers();
 
 // ── Database migration on startup (dev only) ─────────────────────────────

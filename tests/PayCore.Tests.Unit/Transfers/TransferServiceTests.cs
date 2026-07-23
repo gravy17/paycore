@@ -48,7 +48,7 @@ public class TransferServiceTests : IDisposable
         var (src, dest) = await SeedAccountPairAsync("NGN", "NGN");
 
         var (response, isNew) = await _sut.InitiateAsync(new CreateTransferRequest(
-            Guid.NewGuid().ToString(), src.Id, dest.Id, "NGN", 1000m));
+            Guid.NewGuid().ToString(), src.Id, dest.Id, "NGN", 1000m), src.OwnerId);
 
         isNew.Should().BeTrue();
         response.Status.Should().Be("Pending");
@@ -62,9 +62,9 @@ public class TransferServiceTests : IDisposable
         var key = Guid.NewGuid().ToString();
 
         var (first, _)   = await _sut.InitiateAsync(new CreateTransferRequest(
-            key, src.Id, dest.Id, "NGN", 500m));
+            key, src.Id, dest.Id, "NGN", 500m), src.OwnerId);
         var (second, isNew) = await _sut.InitiateAsync(new CreateTransferRequest(
-            key, src.Id, dest.Id, "NGN", 500m));
+            key, src.Id, dest.Id, "NGN", 500m), src.OwnerId);
 
         isNew.Should().BeFalse();
         second.Id.Should().Be(first.Id);
@@ -94,23 +94,26 @@ public class TransferServiceTests : IDisposable
         await _db.SaveChangesAsync();
 
         var act = () => _sut.InitiateAsync(new CreateTransferRequest(
-            key, src.Id, dest.Id, "NGN", 100m));
+            key, src.Id, dest.Id, "NGN", 100m), src.OwnerId);
 
         await act.Should().ThrowAsync<IdempotencyKeyExpiredException>();
     }
 
     [Fact]
-    public async Task InitiateAsync_SelfTransfer_ThrowsSelfTransferException()
+    public void CreateTransferRequestValidator_SelfTransfer_FailsValidation()
     {
-        var (src, _) = await SeedAccountPairAsync("NGN", "NGN");
+        // Self-transfer is rejected by CreateTransferRequestValidator before the
+        // request ever reaches TransferService — the service has no such check
+        // itself, so this rule is tested at the layer that actually enforces it.
+        // (End-to-end behavior is covered by TransfersControllerTests.Create_SelfTransfer_Returns422.)
+        var accountId = Guid.NewGuid();
+        var validator = new CreateTransferRequestValidator();
 
-        var act = () => _sut.InitiateAsync(new CreateTransferRequest(
-            Guid.NewGuid().ToString(), src.Id, src.Id, "NGN", 100m));
+        var result = validator.Validate(new CreateTransferRequest(
+            Guid.NewGuid().ToString(), accountId, accountId, "NGN", 100m));
 
-        // Self-transfer is caught at validation layer, so we
-        // verify the validator rejects it (service doesn't need to re-check)
-        // This test covers the case where it somehow reaches the service
-        await act.Should().ThrowAsync<Exception>();
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == "DestinationAccountId");
     }
 
     [Fact]
@@ -121,7 +124,7 @@ public class TransferServiceTests : IDisposable
         await _db.SaveChangesAsync();
 
         var act = () => _sut.InitiateAsync(new CreateTransferRequest(
-            Guid.NewGuid().ToString(), src.Id, dest.Id, "NGN", 100m));
+            Guid.NewGuid().ToString(), src.Id, dest.Id, "NGN", 100m), src.OwnerId);
 
         await act.Should().ThrowAsync<AccountInactiveException>();
     }
@@ -134,7 +137,7 @@ public class TransferServiceTests : IDisposable
         await _db.SaveChangesAsync();
 
         var act = () => _sut.InitiateAsync(new CreateTransferRequest(
-            Guid.NewGuid().ToString(), src.Id, dest.Id, "NGN", 100m));
+            Guid.NewGuid().ToString(), src.Id, dest.Id, "NGN", 100m), src.OwnerId);
 
         await act.Should().ThrowAsync<AccountInactiveException>();
     }
@@ -145,7 +148,7 @@ public class TransferServiceTests : IDisposable
         var (src, dest) = await SeedAccountPairAsync("NGN", "USD");
 
         var (response, _) = await _sut.InitiateAsync(new CreateTransferRequest(
-            Guid.NewGuid().ToString(), src.Id, dest.Id, "NGN", 10_000m));
+            Guid.NewGuid().ToString(), src.Id, dest.Id, "NGN", 10_000m), src.OwnerId);
 
         response.ConversionRate.Should().NotBeNull().And.BeGreaterThan(0);
         response.SourceAmount.Should().Be(10_000m);       // NGN → NGN: 1:1
@@ -158,7 +161,7 @@ public class TransferServiceTests : IDisposable
         var (_, dest) = await SeedAccountPairAsync("NGN", "NGN");
 
         var act = () => _sut.InitiateAsync(new CreateTransferRequest(
-            Guid.NewGuid().ToString(), Guid.NewGuid(), dest.Id, "NGN", 100m));
+            Guid.NewGuid().ToString(), Guid.NewGuid(), dest.Id, "NGN", 100m), "owner-src");
 
         await act.Should().ThrowAsync<AccountNotFoundException>();
     }
@@ -171,7 +174,7 @@ public class TransferServiceTests : IDisposable
         var (src, dest) = await SeedAccountPairAsync("NGN", "NGN", srcBalance: 50_000m);
         var transfer    = await SeedPendingTransferAsync(src.Id, dest.Id, "NGN", 10_000m);
 
-        await _sut.ProcessAsync(transfer);
+        await _sut.ProcessAsync(transfer.Id);
 
         var updatedSrc  = await _db.Accounts.FindAsync(src.Id);
         var updatedDest = await _db.Accounts.FindAsync(dest.Id);
@@ -187,7 +190,7 @@ public class TransferServiceTests : IDisposable
         var (src, dest) = await SeedAccountPairAsync("NGN", "NGN", srcBalance: 100m);
         var transfer    = await SeedPendingTransferAsync(src.Id, dest.Id, "NGN", 50_000m);
 
-        await _sut.ProcessAsync(transfer);
+        await _sut.ProcessAsync(transfer.Id);
 
         transfer.Status.Should().Be(TransferStatus.Failed);
         transfer.FailureReason.Should().NotBeNullOrEmpty();
@@ -203,7 +206,7 @@ public class TransferServiceTests : IDisposable
         src.IsActive = false;
         await _db.SaveChangesAsync();
 
-        await _sut.ProcessAsync(transfer);
+        await _sut.ProcessAsync(transfer.Id);
 
         transfer.Status.Should().Be(TransferStatus.Failed);
     }
@@ -217,7 +220,7 @@ public class TransferServiceTests : IDisposable
         transfer.Status = TransferStatus.Completed;
         await _db.SaveChangesAsync();
 
-        await _sut.ProcessAsync(transfer); // should be a no-op
+        await _sut.ProcessAsync(transfer.Id); // should be a no-op
 
         // Balance unchanged — processing was skipped
         var updatedSrc = await _db.Accounts.FindAsync(src.Id);
@@ -230,7 +233,7 @@ public class TransferServiceTests : IDisposable
         var (src, dest) = await SeedAccountPairAsync("NGN", "NGN", srcBalance: 50_000m);
         var transfer    = await SeedPendingTransferAsync(src.Id, dest.Id, "NGN", 1_000m);
 
-        await _sut.ProcessAsync(transfer);
+        await _sut.ProcessAsync(transfer.Id);
 
         _auditMock.Verify(a => a.LogAsync(
             "Transfer", transfer.Id, "TransferCompleted", It.IsAny<object>()),
@@ -243,7 +246,7 @@ public class TransferServiceTests : IDisposable
         var (src, dest) = await SeedAccountPairAsync("NGN", "NGN", srcBalance: 10m);
         var transfer    = await SeedPendingTransferAsync(src.Id, dest.Id, "NGN", 50_000m);
 
-        await _sut.ProcessAsync(transfer);
+        await _sut.ProcessAsync(transfer.Id);
 
         _auditMock.Verify(a => a.LogAsync(
             "Transfer", transfer.Id, "TransferFailed", It.IsAny<object>()),

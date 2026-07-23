@@ -4,6 +4,7 @@ using Moq;
 using PayCore.Api.Features.Accounts;
 using PayCore.Api.Features.Accounts.Models;
 using PayCore.Api.Infrastructure.Audit;
+using PayCore.Api.Infrastructure.Auth;
 using PayCore.Api.Infrastructure.Data;
 using PayCore.Api.Infrastructure.Exceptions;
 using Xunit;
@@ -14,6 +15,7 @@ public class AccountServiceTests : IDisposable
 {
     private readonly PayCoreDbContext _db;
     private readonly Mock<IAuditService> _auditMock = new();
+    private readonly Mock<IApiKeyService> _apiKeysMock = new();
     private readonly AccountService _sut;
 
     public AccountServiceTests()
@@ -22,8 +24,11 @@ public class AccountServiceTests : IDisposable
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
 
+        _apiKeysMock.Setup(a => a.GenerateAsync(It.IsAny<string>()))
+            .ReturnsAsync("test-api-key");
+
         _db  = new PayCoreDbContext(opts);
-        _sut = new AccountService(_db, _auditMock.Object);
+        _sut = new AccountService(_db, _auditMock.Object, _apiKeysMock.Object);
     }
 
     [Fact]
@@ -58,7 +63,7 @@ public class AccountServiceTests : IDisposable
     public async Task GetByIdAsync_ExistingAccount_ReturnsAccount()
     {
         var created = await _sut.CreateAsync(new CreateAccountRequest("owner-4", "EUR"));
-        var result  = await _sut.GetByIdAsync(created.Id);
+        var result  = await _sut.GetByIdAsync(created.Id, created.OwnerId);
 
         result.Id.Should().Be(created.Id);
     }
@@ -66,7 +71,7 @@ public class AccountServiceTests : IDisposable
     [Fact]
     public async Task GetByIdAsync_UnknownId_ThrowsAccountNotFoundException()
     {
-        var act = () => _sut.GetByIdAsync(Guid.NewGuid());
+        var act = () => _sut.GetByIdAsync(Guid.NewGuid(), "irrelevant-caller");
         await act.Should().ThrowAsync<AccountNotFoundException>();
     }
 
@@ -74,7 +79,7 @@ public class AccountServiceTests : IDisposable
     public async Task DeactivateAsync_ActiveAccount_SetsIsActiveFalse()
     {
         var created = await _sut.CreateAsync(new CreateAccountRequest("owner-5", "NGN"));
-        var result  = await _sut.DeactivateAsync(created.Id);
+        var result  = await _sut.DeactivateAsync(created.Id, created.OwnerId);
 
         result.IsActive.Should().BeFalse();
     }
@@ -83,16 +88,16 @@ public class AccountServiceTests : IDisposable
     public async Task DeactivateAsync_AlreadyInactive_ThrowsAccountAlreadyInactiveException()
     {
         var created = await _sut.CreateAsync(new CreateAccountRequest("owner-6", "NGN"));
-        await _sut.DeactivateAsync(created.Id);
+        await _sut.DeactivateAsync(created.Id, created.OwnerId);
 
-        var act = () => _sut.DeactivateAsync(created.Id);
+        var act = () => _sut.DeactivateAsync(created.Id, created.OwnerId);
         await act.Should().ThrowAsync<AccountAlreadyInactiveException>();
     }
 
     [Fact]
     public async Task DeactivateAsync_UnknownId_ThrowsAccountNotFoundException()
     {
-        var act = () => _sut.DeactivateAsync(Guid.NewGuid());
+        var act = () => _sut.DeactivateAsync(Guid.NewGuid(), "irrelevant-caller");
         await act.Should().ThrowAsync<AccountNotFoundException>();
     }
 
@@ -100,7 +105,7 @@ public class AccountServiceTests : IDisposable
     public async Task DeactivateAsync_WritesAuditLog()
     {
         var created = await _sut.CreateAsync(new CreateAccountRequest("owner-7", "NGN"));
-        await _sut.DeactivateAsync(created.Id);
+        await _sut.DeactivateAsync(created.Id, created.OwnerId);
 
         _auditMock.Verify(a => a.LogAsync(
             "Account", created.Id, "AccountDeactivated", It.IsAny<object>()),
@@ -110,7 +115,7 @@ public class AccountServiceTests : IDisposable
     [Fact]
     public async Task GetTransfersAsync_UnknownAccount_ThrowsAccountNotFoundException()
     {
-        var act = () => _sut.GetTransfersAsync(Guid.NewGuid(), new TransferFilterParams());
+        var act = () => _sut.GetTransfersAsync(Guid.NewGuid(), new TransferFilterParams(), "irrelevant-caller");
         await act.Should().ThrowAsync<AccountNotFoundException>();
     }
 
@@ -118,7 +123,7 @@ public class AccountServiceTests : IDisposable
     public async Task GetTransfersAsync_NoTransfers_ReturnsEmptyPagedResult()
     {
         var created = await _sut.CreateAsync(new CreateAccountRequest("owner-8", "NGN"));
-        var result  = await _sut.GetTransfersAsync(created.Id, new TransferFilterParams());
+        var result  = await _sut.GetTransfersAsync(created.Id, new TransferFilterParams(), created.OwnerId);
 
         result.Total.Should().Be(0);
         result.Items.Should().BeEmpty();

@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using PayCore.Api.Infrastructure.Data;
 
 namespace PayCore.Tests.Integration.Helpers;
@@ -18,8 +20,8 @@ public class PayCoreWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureServices(services =>
         {
-            RemoveDescriptor<DbContextOptions<PayCoreDbContext>>(services);
-            RemoveDescriptor<DbContextOptions<AuditDbContext>>(services);
+            RemoveDbContextRegistrations<PayCoreDbContext>(services);
+            RemoveDbContextRegistrations<AuditDbContext>(services);
 
             services.AddDbContext<PayCoreDbContext>(opts =>
                 opts.UseInMemoryDatabase("PayCoreTestDb"));
@@ -29,9 +31,20 @@ public class PayCoreWebApplicationFactory : WebApplicationFactory<Program>
         });
     }
 
-    private static void RemoveDescriptor<T>(IServiceCollection services)
+    /// <summary>
+    /// Removing only DbContextOptions&lt;T&gt; isn't enough on EF Core 8+: AddDbContext
+    /// also registers IDbContextOptionsConfiguration&lt;T&gt;, which lets multiple
+    /// AddDbContext calls for the same context compose their configuration together.
+    /// Leaving that in place meant the original UseSqlServer(...) delegate from
+    /// Program.cs kept running alongside UseInMemoryDatabase(...), configuring two
+    /// providers on the same context — hence "only a single database provider
+    /// can be registered". Remove every descriptor tied to this context, not just one.
+    /// </summary>
+    private static void RemoveDbContextRegistrations<TContext>(IServiceCollection services)
+        where TContext : DbContext
     {
-        var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(T));
-        if (descriptor != null) services.Remove(descriptor);
+        services.RemoveAll<DbContextOptions<TContext>>();
+        services.RemoveAll<IDbContextOptionsConfiguration<TContext>>();
+        services.RemoveAll<TContext>();
     }
 }

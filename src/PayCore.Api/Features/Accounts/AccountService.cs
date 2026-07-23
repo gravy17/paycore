@@ -32,18 +32,35 @@ public class AccountService : IAccountService
 
     public async Task<CreateAccountResponse> CreateAsync(CreateAccountRequest request)
     {
+        var currency = request.Currency.ToUpperInvariant();
+
+        // Fast pre-check for the common case — the unique index below is the real guarantee.
+        var exists = await _db.Accounts.AnyAsync(a =>
+            a.OwnerId == request.OwnerId && a.Currency == currency);
+        if (exists)
+            throw new DuplicateAccountException(request.OwnerId, currency);
+
         var account = new Account
         {
             Id        = Guid.NewGuid(),
             OwnerId   = request.OwnerId,
-            Currency  = request.Currency.ToUpperInvariant(),
+            Currency  = currency,
             Balance   = 0,
             IsActive  = true,
             CreatedAt = DateTimeOffset.UtcNow
         };
 
         _db.Accounts.Add(account);
-        await _db.SaveChangesAsync();
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Two concurrent requests raced past the pre-check — the unique index caught it.
+            throw new DuplicateAccountException(request.OwnerId, currency);
+        }
 
         // Generate API key — returned once, never again
         var rawKey = await _apiKeys.GenerateAsync(account.OwnerId);

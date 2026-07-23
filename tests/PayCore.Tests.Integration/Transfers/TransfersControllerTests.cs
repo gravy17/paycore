@@ -125,7 +125,7 @@ public class TransfersControllerTests : IClassFixture<DatabaseFixture>
 
         var response = await client.PostAsJsonAsync("/api/transfers", new { });
 
-        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         body.TryGetProperty("errors", out _).Should().BeTrue();
     }

@@ -1,0 +1,1160 @@
+{
+  "info": {
+    "_postman_id": "87dc70cf-bc7f-4de9-8b34-51957444c7b0",
+    "name": "PayCore API",
+    "description": "Payments processing API — idempotent transfers, async processing, HMAC-signed webhooks, dual-context audit logging.\n\nSee the human-readable docs at [{{baseUrl}}/docs/](https://paycore-h8sg.onrender.com/docs/) and the interactive explorer at [{{baseUrl}}/swagger/index.html](https://paycore-h8sg.onrender.com/swagger/index.hml).\n\nAll requests use `Authorization:`, except creating an account — that's how you get a key.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "23045732",
+    "_collection_link": "https://go.postman.co/collection/23045732-87dc70cf-bc7f-4de9-8b34-51957444c7b0?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Accounts",
+      "item": [
+        {
+          "name": "Create account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();\r",
+                  "pm.collectionVariables.set(\"apiKey\", jsonData.apiKey);\r",
+                  "pm.collectionVariables.set(\"currency\", jsonData.currency);\r",
+                  "pm.collectionVariables.set(\"accountId\", jsonData.id);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": \"Tofi Agbaje\",\n  \"currency\": \"NGN\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts"
+              ]
+            },
+            "description": "Create an account. Unauthenticated — the response's `apiKey` is how you authenticate everything else. Store it now; it isn't shown again."
+          },
+          "response": [
+            {
+              "name": "Create account",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ownerId\": \"Tofi Agbaje\",\n  \"currency\": \"NGN\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "accounts"
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 201
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Wed, 22 Jul 2026 23:47:46 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                },
+                {
+                  "key": "location",
+                  "value": "https://localhost:50560/api/accounts/6c4b56d0-87fd-4504-85a3-52a03f8d05ff"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"id\": \"6c4b56d0-87fd-4504-85a3-52a03f8d05ff\",\n    \"ownerId\": \"Tofi Agbaje\",\n    \"currency\": \"NGN\",\n    \"balance\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-07-22T23:47:46.8343695+00:00\",\n    \"apiKey\": \"D0459B8E3154B0AEF863D81408B47FB58FDD8C695209842AC112567332F5CEC7\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/{{accountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{accountId}}"
+              ]
+            },
+            "description": "Get account details and current balance."
+          },
+          "response": [
+            {
+              "name": "Get account",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/accounts/{{accountId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "accounts",
+                    "{{accountId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 200
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Wed, 22 Jul 2026 23:49:37 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"id\": \"6c4b56d0-87fd-4504-85a3-52a03f8d05ff\",\n    \"ownerId\": \"Tofi Agbaje\",\n    \"currency\": \"NGN\",\n    \"balance\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-07-22T23:47:46.8343695+00:00\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Deactivate account",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/{{accountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{accountId}}"
+              ]
+            },
+            "description": "Deactivate an account. Deactivated accounts can't send or receive transfers."
+          },
+          "response": [
+            {
+              "name": "Deactivate account",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"isActive\": false\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/accounts/{{accountId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "accounts",
+                    "{{accountId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 200
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Wed, 22 Jul 2026 23:52:06 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"id\": \"6c4b56d0-87fd-4504-85a3-52a03f8d05ff\",\n    \"ownerId\": \"Tofi Agbaje\",\n    \"currency\": \"NGN\",\n    \"balance\": 0,\n    \"isActive\": false,\n    \"createdAt\": \"2026-07-22T23:47:46.8343695+00:00\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "List transfers for account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/{{accountId}}/transfers?page=1&pageSize=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{accountId}}",
+                "transfers"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "currency",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-07-22T00:00:00Z",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-07-23T23:59:59Z",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "List transfers for an account with optional filters and pagination."
+          },
+          "response": [
+            {
+              "name": "List transfers for account",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/accounts/{{accountId}}/transfers?page=1&pageSize=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "accounts",
+                    "{{accountId}}",
+                    "transfers"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "currency",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 200
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 00:31:55 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 1,\n    \"items\": [\n        {\n            \"id\": \"a81e7d67-e80c-4e39-9b69-462934e3412c\",\n            \"idempotencyKey\": \"tx-2026-07-22-0007\",\n            \"sourceAccountId\": \"d43a7e3b-a23e-4431-a290-60ce6854b15b\",\n            \"destinationAccountId\": \"ceac307a-dad0-405f-8d35-6d179ea3f399\",\n            \"currency\": \"NGN\",\n            \"amount\": 1,\n            \"sourceAmount\": 1,\n            \"destinationAmount\": 1,\n            \"conversionRate\": null,\n            \"narration\": \"Penny test\",\n            \"status\": \"Pending\",\n            \"failureReason\": null,\n            \"createdAt\": \"2026-07-23T00:27:45.5648245+00:00\",\n            \"processedAt\": null\n        }\n    ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Fund Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1950.80,\n  \"narration\": \"Wallet Funding\"\n}",
+              "options": {
+                "raw": {
+                  "headerFamily": "json",
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/{{accountId}}/fund",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{accountId}}",
+                "fund"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Fund Account",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 901950.80,\n  \"narration\": \"Wallet Funding\"\n}",
+                  "options": {
+                    "raw": {
+                      "headerFamily": "json",
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/accounts/{{accountId}}/fund",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "accounts",
+                    "{{accountId}}",
+                    "fund"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 200
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 03:29:13 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"accountId\": \"f0e6cedf-b143-4d3c-b797-57a09e4155f3\",\n    \"currency\": \"NGN\",\n    \"amountCredited\": 901950.8,\n    \"newBalance\": 901950.8,\n    \"creditedAt\": \"2026-07-23T03:29:14.2506561+00:00\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Transfers",
+      "item": [
+        {
+          "name": "Create transfer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();\r",
+                  "pm.collectionVariables.set(\"transferId\", jsonData.id);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idempotencyKey\": \"tx-2026-07-22-0007\",\n  \"sourceAccountId\": \"{{accountId}}\",\n  \"destinationAccountId\": \"{{destinationAccountId}}\",\n  \"currency\": \"NGN\",\n  \"amount\": 1.00,\n  \"narration\": \"Penny test\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers"
+              ]
+            },
+            "description": "Initiate a transfer. Accepted immediately (202) and processed asynchronously. Replaying the same idempotencyKey within 24 hours returns the original transfer (200) instead of creating a new one."
+          },
+          "response": [
+            {
+              "name": "Valid transfer (should succeed)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idempotencyKey\": \"tx-2026-07-22-0010\",\n  \"sourceAccountId\": \"{{accountId}}\",\n  \"destinationAccountId\": \"{{destinationAccountId}}\",\n  \"currency\": \"NGN\",\n  \"amount\": 400000.00,\n  \"narration\": \"Invoice for July\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "transfers"
+                  ]
+                }
+              },
+              "status": "Accepted",
+              "code": 202,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 202
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 03:31:57 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"id\": \"6ec45994-183f-4e97-8cfe-80044490ab87\",\n    \"idempotencyKey\": \"tx-2026-07-22-0010\",\n    \"sourceAccountId\": \"f0e6cedf-b143-4d3c-b797-57a09e4155f3\",\n    \"destinationAccountId\": \"d43a7e3b-a23e-4431-a290-60ce6854b15b\",\n    \"currency\": \"NGN\",\n    \"amount\": 400000,\n    \"sourceAmount\": 400000,\n    \"destinationAmount\": 400000,\n    \"conversionRate\": null,\n    \"narration\": \"Invoice for July\",\n    \"status\": \"Pending\",\n    \"failureReason\": null,\n    \"createdAt\": \"2026-07-23T03:31:57.5054658+00:00\",\n    \"processedAt\": null\n}"
+            },
+            {
+              "name": "Invalid transfer (should fail)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idempotencyKey\": \"tx-2026-07-22-0007\",\n  \"sourceAccountId\": \"{{accountId}}\",\n  \"destinationAccountId\": \"{{destinationAccountId}}\",\n  \"currency\": \"NGN\",\n  \"amount\": 1.00,\n  \"narration\": \"Penny test\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "transfers"
+                  ]
+                }
+              },
+              "status": "Accepted",
+              "code": 202,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 202
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 00:27:44 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"id\": \"a81e7d67-e80c-4e39-9b69-462934e3412c\",\n    \"idempotencyKey\": \"tx-2026-07-22-0007\",\n    \"sourceAccountId\": \"d43a7e3b-a23e-4431-a290-60ce6854b15b\",\n    \"destinationAccountId\": \"ceac307a-dad0-405f-8d35-6d179ea3f399\",\n    \"currency\": \"NGN\",\n    \"amount\": 1,\n    \"sourceAmount\": 1,\n    \"destinationAmount\": 1,\n    \"conversionRate\": null,\n    \"narration\": \"Penny test\",\n    \"status\": \"Pending\",\n    \"failureReason\": null,\n    \"createdAt\": \"2026-07-23T00:27:45.5648245+00:00\",\n    \"processedAt\": null\n}"
+            },
+            {
+              "name": "Idempotent duplicate",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idempotencyKey\": \"tx-2026-07-22-0007\",\n  \"sourceAccountId\": \"{{accountId}}\",\n  \"destinationAccountId\": \"{{destinationAccountId}}\",\n  \"currency\": \"NGN\",\n  \"amount\": 1.00,\n  \"narration\": \"Penny test\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "transfers"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 200
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 00:32:31 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"id\": \"a81e7d67-e80c-4e39-9b69-462934e3412c\",\n    \"idempotencyKey\": \"tx-2026-07-22-0007\",\n    \"sourceAccountId\": \"d43a7e3b-a23e-4431-a290-60ce6854b15b\",\n    \"destinationAccountId\": \"ceac307a-dad0-405f-8d35-6d179ea3f399\",\n    \"currency\": \"NGN\",\n    \"amount\": 1,\n    \"sourceAmount\": 1,\n    \"destinationAmount\": 1,\n    \"conversionRate\": null,\n    \"narration\": \"Penny test\",\n    \"status\": \"Pending\",\n    \"failureReason\": null,\n    \"createdAt\": \"2026-07-23T00:27:45.5648245+00:00\",\n    \"processedAt\": null\n}"
+            },
+            {
+              "name": "Validation error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idempotencyKey\": \"tx-2026-07-22-0007\",\n  \"sourceAccountId\": \"{{accountId}}\",\n  \"destinationAccountId\": \"{{destinationAccountId}}\",\n  \"currency\": \"NGN\",\n  \"amount\": 1.00,\n  \"narration\": \"Penny test\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "transfers"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+              "code": 422,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 422
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 00:17:48 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"type\": \"https://paycore.api/errors/validation-error\",\n    \"title\": \"Validation Error\",\n    \"status\": 422,\n    \"detail\": \"One or more validation errors occurred.\",\n    \"instance\": \"/api/transfers\",\n    \"traceId\": \"00-030874885f78e50d6816255b27d57ee0-71dc3f52b71b38b9-00\",\n    \"errors\": {\n        \"DestinationAccountId\": [\n            \"DestinationAccountId must differ from SourceAccountId.\"\n        ]\n    }\n}"
+            },
+            {
+              "name": "Inactive account",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idempotencyKey\": \"tx-2026-07-22-0007\",\n  \"sourceAccountId\": \"{{accountId}}\",\n  \"destinationAccountId\": \"{{destinationAccountId}}\",\n  \"currency\": \"NGN\",\n  \"amount\": 1.00,\n  \"narration\": \"Penny test\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/transfers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "transfers"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+              "code": 422,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 422
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 00:20:33 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"type\": \"https://paycore.api/errors/account-inactive\",\n    \"title\": \"Account Inactive\",\n    \"status\": 422,\n    \"detail\": \"The source account '6c4b56d0-87fd-4504-85a3-52a03f8d05ff' is inactive and cannot be used for transfers.\",\n    \"instance\": \"/api/transfers\",\n    \"traceId\": \"00-47e5e88b3f12e05ca995d31ce270777d-5286a80b91300574-00\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get transfer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{transferId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers",
+                "{{transferId}}"
+              ]
+            },
+            "description": "Get transfer status and details."
+          },
+          "response": [
+            {
+              "name": "Get transfer (completed)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/transfers/{{transferId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "transfers",
+                    "{{transferId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 200
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 03:33:46 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"id\": \"6ec45994-183f-4e97-8cfe-80044490ab87\",\n    \"idempotencyKey\": \"tx-2026-07-22-0010\",\n    \"sourceAccountId\": \"f0e6cedf-b143-4d3c-b797-57a09e4155f3\",\n    \"destinationAccountId\": \"d43a7e3b-a23e-4431-a290-60ce6854b15b\",\n    \"currency\": \"NGN\",\n    \"amount\": 400000,\n    \"sourceAmount\": 400000,\n    \"destinationAmount\": 400000,\n    \"conversionRate\": null,\n    \"narration\": \"Invoice for July\",\n    \"status\": \"Completed\",\n    \"failureReason\": null,\n    \"createdAt\": \"2026-07-23T03:31:57.5054658+00:00\",\n    \"processedAt\": \"2026-07-23T03:32:00.0479929+00:00\"\n}"
+            },
+            {
+              "name": "Get transfer (pending)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/transfers/{{transferId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "transfers",
+                    "{{transferId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 200
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 00:29:26 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"id\": \"a81e7d67-e80c-4e39-9b69-462934e3412c\",\n    \"idempotencyKey\": \"tx-2026-07-22-0007\",\n    \"sourceAccountId\": \"d43a7e3b-a23e-4431-a290-60ce6854b15b\",\n    \"destinationAccountId\": \"ceac307a-dad0-405f-8d35-6d179ea3f399\",\n    \"currency\": \"NGN\",\n    \"amount\": 1,\n    \"sourceAmount\": 1,\n    \"destinationAmount\": 1,\n    \"conversionRate\": null,\n    \"narration\": \"Penny test\",\n    \"status\": \"Pending\",\n    \"failureReason\": null,\n    \"createdAt\": \"2026-07-23T00:27:45.5648245+00:00\",\n    \"processedAt\": null\n}"
+            },
+            {
+              "name": "Get transfer (failed)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/transfers/{{transferId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "transfers",
+                    "{{transferId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 200
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 01:29:35 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"id\": \"a81e7d67-e80c-4e39-9b69-462934e3412c\",\n    \"idempotencyKey\": \"tx-2026-07-22-0007\",\n    \"sourceAccountId\": \"d43a7e3b-a23e-4431-a290-60ce6854b15b\",\n    \"destinationAccountId\": \"ceac307a-dad0-405f-8d35-6d179ea3f399\",\n    \"currency\": \"NGN\",\n    \"amount\": 1,\n    \"sourceAmount\": 1,\n    \"destinationAmount\": 1,\n    \"conversionRate\": null,\n    \"narration\": \"Penny test\",\n    \"status\": \"Failed\",\n    \"failureReason\": \"Source account balance of NGN 0.00 is insufficient. Required: NGN 1.00.\",\n    \"createdAt\": \"2026-07-23T00:27:45.5648245+00:00\",\n    \"processedAt\": \"2026-07-23T01:29:16.7098531+00:00\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Webhooks",
+      "item": [
+        {
+          "name": "Register webhook",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();\r",
+                  "pm.collectionVariables.set(\"webhookId\", jsonData.id);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://webhook.site/2bb33636-3c4f-4bd3-a8af-1e5bb3a1fb83\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/{{accountId}}/webhooks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{accountId}}",
+                "webhooks"
+              ]
+            },
+            "description": "Register a webhook URL for an account. HTTPS URLs only. Deliveries are HMAC-signed with a per-subscription secret."
+          },
+          "response": [
+            {
+              "name": "Register webhook",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"url\": \"https://webhook.site/2bb33636-3c4f-4bd3-a8af-1e5bb3a1fb83\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/accounts/{{accountId}}/webhooks",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "accounts",
+                    "{{accountId}}",
+                    "webhooks"
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 201
+                },
+                {
+                  "key": "content-type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 00:09:21 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"id\": \"4e16c87d-1205-47f0-badd-cc7bbab8f248\",\n    \"accountId\": \"6c4b56d0-87fd-4504-85a3-52a03f8d05ff\",\n    \"url\": \"https://webhook.site/2bb33636-3c4f-4bd3-a8af-1e5bb3a1fb83\",\n    \"isActive\": true,\n    \"createdAt\": \"2026-07-23T00:09:21.4868175+00:00\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Deactivate webhook",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/{{accountId}}/webhooks/{{webhookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{accountId}}",
+                "webhooks",
+                "{{webhookId}}"
+              ]
+            },
+            "description": "Deactivate a webhook subscription."
+          },
+          "response": [
+            {
+              "name": "Deactivate webhook",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/accounts/{{accountId}}/webhooks/{{webhookId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "accounts",
+                    "{{accountId}}",
+                    "webhooks",
+                    "{{webhookId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": ":status",
+                  "value": 204
+                },
+                {
+                  "key": "date",
+                  "value": "Thu, 23 Jul 2026 00:11:40 GMT"
+                },
+                {
+                  "key": "server",
+                  "value": "Kestrel"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "value",
+        "value": "ApiKey {{apiKey}}",
+        "type": "string"
+      },
+      {
+        "key": "key",
+        "value": "Authorization",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://paycore-h8sg.onrender.com",
+      "description": "https://paycore-h8sg.onrender.com\nhttps://localhost:50560"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    },
+    {
+      "key": "accountId",
+      "value": ""
+    },
+    {
+      "key": "destinationAccountId",
+      "value": ""
+    },
+    {
+      "key": "transferId",
+      "value": ""
+    },
+    {
+      "key": "webhookId",
+      "value": ""
+    },
+    {
+      "key": "currency",
+      "value": ""
+    }
+  ]
+}

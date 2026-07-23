@@ -95,7 +95,7 @@ public class TransferProcessorWorker : BackgroundService
             using var innerScope   = _scopeFactory.CreateScope();
             var transferService    = innerScope.ServiceProvider.GetRequiredService<ITransferService>();
             _logger.LogDebug("Processing transfer {TransferId}.", transfer.Id);
-            await transferService.ProcessAsync(transfer);
+            await transferService.ProcessAsync(transfer.Id);
         }
     }
 }

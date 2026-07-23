@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayCore API — Documentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="wordmark" href="/">PAY<span>CORE</span></a>
+    <div class="pills">
+      <span class="pill"><a href="/" style="color:inherit">Home</a></span>
+      <span class="pill"><a href="/swagger/index.html" style="color:inherit">Swagger</a></span>
+      <span class="pill"><a href="/postman/PayCore.postman_collection.json" style="color:inherit">Postman collection</a></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div style="padding:44px 0 0">
+    <p class="eyebrow">Reference</p>
+    <h1 style="font-size:30px;">API documentation</h1>
+    <p style="color:var(--paper-dim); max-width:66ch; margin-top:14px;">
+      Every endpoint, with example requests and responses. All requests except
+      <span class="verb verb-post">POST</span> <span class="path">/accounts</span> require
+      <code style="font-family:var(--font-mono); color:var(--brass-hi);">Authorization: ApiKey &lbrace;key&rbrace;</code>.
+      Errors follow RFC 7807 (<code style="font-family:var(--font-mono); color:var(--brass-hi);">application/problem+json</code>) —
+      see the <a href="#errors">error format</a> note at the bottom.
+    </p>
+  </div>
+
+  <div class="docs-layout">
+    <nav class="toc">
+      <div class="group">
+        <div class="group-label">Accounts</div>
+        <a href="#create-account"><span class="verb verb-post">POST</span> /accounts</a>
+        <a href="#get-account"><span class="verb verb-get">GET</span> /accounts/&#123;id&#125;</a>
+        <a href="#patch-account"><span class="verb verb-patch">PATCH</span> /accounts/&#123;id&#125;</a>
+        <a href="#list-transfers-for-account"><span class="verb verb-get">GET</span> /accounts/&#123;id&#125;/transfers</a>
+        <a href="#fund-account"><span class="verb verb-post">POST</span> /accounts/&#123;id&#125;/fund</a>
+      </div>
+      <div class="group">
+        <div class="group-label">Transfers</div>
+        <a href="#create-transfer"><span class="verb verb-post">POST</span> /transfers</a>
+        <a href="#get-transfer"><span class="verb verb-get">GET</span> /transfers/&#123;id&#125;</a>
+      </div>
+      <div class="group">
+        <div class="group-label">Webhooks</div>
+        <a href="#register-webhook"><span class="verb verb-post">POST</span> /webhooks</a>
+        <a href="#deactivate-webhook"><span class="verb verb-delete">DELETE</span> /webhooks/&#123;id&#125;</a>
+      </div>
+      <div class="group">
+        <div class="group-label">Reference</div>
+        <a href="#errors">Error format</a>
+      </div>
+    </nav>
+
+    <div>
+
+      <!-- ═══════════════ ACCOUNTS ═══════════════ -->
+
+      <article class="endpoint" id="create-account">
+        <div class="endpoint-head">
+          <span class="verb verb-post">POST</span>
+          <span class="path">/api/accounts</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="desc">Create an account. The only endpoint that doesn't require an API key —
+          the key you use for everything else is issued here, once.</p>
+          <p class="note">No auth header required.</p>
+
+          <h4>Request body</h4>
+          <table class="params">
+            <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
+            <tr><td class="name">ownerId</td><td>string</td><td>Your identifier for the account owner.</td></tr>
+            <tr><td class="name">currency</td><td>string</td><td>ISO 4217 currency code, e.g. USD.</td></tr>
+          </table>
+
+          <h4>Example request</h4>
+          <pre>{
+  <span class="k">"ownerId"</span>: <span class="s">"acct_owner_042"</span>,
+  <span class="k">"currency"</span>: <span class="s">"USD"</span>
+}</pre>
+
+          <h4>Example response · 201 Created</h4>
+          <pre>{
+  <span class="k">"id"</span>: <span class="s">"b6e2b6e0-2f3a-4a7b-9c1d-8e2f0a3c7d11"</span>,
+  <span class="k">"ownerId"</span>: <span class="s">"acct_owner_042"</span>,
+  <span class="k">"currency"</span>: <span class="s">"USD"</span>,
+  <span class="k">"balance"</span>: 0,
+  <span class="k">"isActive"</span>: true,
+  <span class="k">"createdAt"</span>: <span class="s">"2026-07-22T09:14:02Z"</span>,
+  <span class="k">"apiKey"</span>: <span class="s">"pk_live_9f2a1c7e4b6d4f0a8c3e1b7a2d5f6e90"</span>
+}</pre>
+          <p class="note">Store <code>apiKey</code> now — it isn't returned again.</p>
+
+          <h4>Status codes</h4>
+          <div class="status-list">
+            <span class="status-chip">201 Created</span>
+            <span class="status-chip">422 Unprocessable Entity — validation error</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="endpoint" id="get-account">
+        <div class="endpoint-head">
+          <span class="verb verb-get">GET</span>
+          <span class="path">/api/accounts/<span class="param">&#123;id&#125;</span></span>
+        </div>
+        <div class="endpoint-body">
+          <p class="desc">Get account details and current balance.</p>
+
+          <h4>Example response · 200 OK</h4>
+          <pre>{
+  <span class="k">"id"</span>: <span class="s">"b6e2b6e0-2f3a-4a7b-9c1d-8e2f0a3c7d11"</span>,
+  <span class="k">"ownerId"</span>: <span class="s">"acct_owner_042"</span>,
+  <span class="k">"currency"</span>: <span class="s">"USD"</span>,
+  <span class="k">"balance"</span>: 1250.00,
+  <span class="k">"isActive"</span>: true,
+  <span class="k">"createdAt"</span>: <span class="s">"2026-07-22T09:14:02Z"</span>
+}</pre>
+
+          <h4>Status codes</h4>
+          <div class="status-list">
+            <span class="status-chip">200 OK</span>
+            <span class="status-chip">401 Unauthorized</span>
+            <span class="status-chip">403 Forbidden</span>
+            <span class="status-chip">404 Not Found</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="endpoint" id="patch-account">
+        <div class="endpoint-head">
+          <span class="verb verb-patch">PATCH</span>
+          <span class="path">/api/accounts/<span class="param">&#123;id&#125;</span></span>
+        </div>
+        <div class="endpoint-body">
+          <p class="desc">Deactivate an account. Deactivated accounts can't send or receive transfers.</p>
+
+          <h4>Request body</h4>
+          <table class="params">
+            <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
+            <tr><td class="name">isActive</td><td>boolean</td><td>Currently only <code>false</code> has an effect.</td></tr>
+          </table>
+
+          <h4>Example request</h4>
+          <pre>{ <span class="k">"isActive"</span>: false }</pre>
+
+          <h4>Status codes</h4>
+          <div class="status-list">
+            <span class="status-chip">200 OK</span>
+            <span class="status-chip">401 Unauthorized</span>
+            <span class="status-chip">403 Forbidden</span>
+            <span class="status-chip">404 Not Found</span>
+            <span class="status-chip">422 Unprocessable Entity</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="endpoint" id="list-transfers-for-account">
+        <div class="endpoint-head">
+          <span class="verb verb-get">GET</span>
+          <span class="path">/api/accounts/<span class="param">&#123;id&#125;</span>/transfers</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="desc">List transfers for an account, with optional filters and pagination.</p>
+
+          <h4>Query parameters</h4>
+          <table class="params">
+            <tr><th>Param</th><th>Type</th><th>Notes</th></tr>
+            <tr><td class="name">status</td><td>string?</td><td>Filter by transfer status.</td></tr>
+            <tr><td class="name">currency</td><td>string?</td><td>Filter by currency code.</td></tr>
+            <tr><td class="name">from / to</td><td>date-time?</td><td>Filter by <code>createdAt</code> range.</td></tr>
+            <tr><td class="name">page</td><td>int</td><td>Default 1.</td></tr>
+            <tr><td class="name">pageSize</td><td>int</td><td>Default 20.</td></tr>
+          </table>
+
+          <h4>Example response · 200 OK</h4>
+          <pre>{
+  <span class="k">"page"</span>: 1,
+  <span class="k">"pageSize"</span>: 20,
+  <span class="k">"total"</span>: 1,
+  <span class="k">"items"</span>: [
+    {
+      <span class="k">"id"</span>: <span class="s">"9a1e...6f2c"</span>,
+      <span class="k">"status"</span>: <span class="s">"Completed"</span>,
+      <span class="k">"amount"</span>: 250.00,
+      <span class="k">"currency"</span>: <span class="s">"USD"</span>
+      <span style="opacity:.5">// full TransferResponse shape — see below</span>
+    }
+  ]
+}</pre>
+
+          <h4>Status codes</h4>
+          <div class="status-list">
+            <span class="status-chip">200 OK</span>
+            <span class="status-chip">401 Unauthorized</span>
+            <span class="status-chip">403 Forbidden</span>
+            <span class="status-chip">404 Not Found</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="endpoint" id="fund-account">
+        <div class="endpoint-head">
+          <span class="verb verb-post">POST</span>
+          <span class="path">/api/accounts/<span class="param">&#123;id&#125;</span>/fund</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="desc">Credit an account's balance directly. Since accounts otherwise always start
+          at 0 with no external funding source, this exists purely to seed test balances. Caller
+          must own the account.</p>
+          <p class="note">Test/staging tool only — gated by the <code style="font-family:var(--font-mono)">Features:AllowSimulatedFunding</code>
+          config flag, on in Development and Staging, off (404) everywhere else including Production.</p>
+
+          <h4>Request body</h4>
+          <table class="params">
+            <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
+            <tr><td class="name">amount</td><td>decimal</td><td>Must be &gt; 0 and &le; 1,000,000.</td></tr>
+            <tr><td class="name">narration</td><td>string?</td><td>Optional memo, &le; 200 chars.</td></tr>
+          </table>
+
+          <h4>Example request</h4>
+          <pre>{
+  <span class="k">"amount"</span>: 5000.00,
+  <span class="k">"narration"</span>: <span class="s">"seed test funds"</span>
+}</pre>
+
+          <h4>Example response · 200 OK</h4>
+          <pre>{
+  <span class="k">"accountId"</span>: <span class="s">"b6e2b6e0-2f3a-4a7b-9c1d-8e2f0a3c7d11"</span>,
+  <span class="k">"currency"</span>: <span class="s">"USD"</span>,
+  <span class="k">"amountCredited"</span>: 5000.00,
+  <span class="k">"newBalance"</span>: 5000.00,
+  <span class="k">"creditedAt"</span>: <span class="s">"2026-07-23T10:02:15Z"</span>
+}</pre>
+
+          <h4>Status codes</h4>
+          <div class="status-list">
+            <span class="status-chip">200 OK</span>
+            <span class="status-chip">401 Unauthorized</span>
+            <span class="status-chip">403 Forbidden</span>
+            <span class="status-chip">404 Not Found — account not found, or flag disabled in this environment</span>
+            <span class="status-chip">422 Unprocessable Entity — invalid amount, or account inactive</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- ═══════════════ TRANSFERS ═══════════════ -->
+
+      <article class="endpoint" id="create-transfer">
+        <div class="endpoint-head">
+          <span class="verb verb-post">POST</span>
+          <span class="path">/api/transfers</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="desc">Initiate a transfer. Accepted immediately and processed asynchronously.
+          Caller must own the source account.</p>
+          <p class="note">Supply a unique <code>idempotencyKey</code> per intended transfer — replaying
+          the same key within 24 hours returns the original transfer unchanged (200 instead of 202).</p>
+
+          <h4>Request body</h4>
+          <table class="params">
+            <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
+            <tr><td class="name">idempotencyKey</td><td>string</td><td>Unique per intended transfer.</td></tr>
+            <tr><td class="name">sourceAccountId</td><td>guid</td><td>Must belong to the caller.</td></tr>
+            <tr><td class="name">destinationAccountId</td><td>guid</td><td></td></tr>
+            <tr><td class="name">currency</td><td>string</td><td>ISO 4217 code.</td></tr>
+            <tr><td class="name">amount</td><td>decimal</td><td></td></tr>
+            <tr><td class="name">narration</td><td>string?</td><td>Optional memo.</td></tr>
+          </table>
+
+          <h4>Example request</h4>
+          <pre>{
+  <span class="k">"idempotencyKey"</span>: <span class="s">"tx-2026-07-22-0007"</span>,
+  <span class="k">"sourceAccountId"</span>: <span class="s">"b6e2b6e0-2f3a-4a7b-9c1d-8e2f0a3c7d11"</span>,
+  <span class="k">"destinationAccountId"</span>: <span class="s">"5d0e9b3a-1c44-4e8a-9b6a-2f7c0e1a44a2"</span>,
+  <span class="k">"currency"</span>: <span class="s">"USD"</span>,
+  <span class="k">"amount"</span>: 250.00,
+  <span class="k">"narration"</span>: <span class="s">"July invoice"</span>
+}</pre>
+
+          <h4>Example response · 202 Accepted</h4>
+          <pre>{
+  <span class="k">"id"</span>: <span class="s">"9a1e2f3b-...6f2c"</span>,
+  <span class="k">"idempotencyKey"</span>: <span class="s">"tx-2026-07-22-0007"</span>,
+  <span class="k">"sourceAccountId"</span>: <span class="s">"b6e2b6e0-...7d11"</span>,
+  <span class="k">"destinationAccountId"</span>: <span class="s">"5d0e9b3a-...44a2"</span>,
+  <span class="k">"currency"</span>: <span class="s">"USD"</span>,
+  <span class="k">"amount"</span>: 250.00,
+  <span class="k">"sourceAmount"</span>: 250.00,
+  <span class="k">"destinationAmount"</span>: 250.00,
+  <span class="k">"conversionRate"</span>: null,
+  <span class="k">"narration"</span>: <span class="s">"July invoice"</span>,
+  <span class="k">"status"</span>: <span class="s">"Processing"</span>,
+  <span class="k">"failureReason"</span>: null,
+  <span class="k">"createdAt"</span>: <span class="s">"2026-07-22T09:20:11Z"</span>,
+  <span class="k">"processedAt"</span>: null
+}</pre>
+
+          <h4>Status codes</h4>
+          <div class="status-list">
+            <span class="status-chip">202 Accepted — new transfer</span>
+            <span class="status-chip">200 OK — replayed idempotency key</span>
+            <span class="status-chip">401 Unauthorized</span>
+            <span class="status-chip">403 Forbidden</span>
+            <span class="status-chip">404 Not Found</span>
+            <span class="status-chip">422 Unprocessable Entity</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="endpoint" id="get-transfer">
+        <div class="endpoint-head">
+          <span class="verb verb-get">GET</span>
+          <span class="path">/api/transfers/<span class="param">&#123;id&#125;</span></span>
+        </div>
+        <div class="endpoint-body">
+          <p class="desc">Get transfer status and details. Caller must own either the source or
+          destination account.</p>
+
+          <h4>Status codes</h4>
+          <div class="status-list">
+            <span class="status-chip">200 OK</span>
+            <span class="status-chip">401 Unauthorized</span>
+            <span class="status-chip">403 Forbidden</span>
+            <span class="status-chip">404 Not Found</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- ═══════════════ WEBHOOKS ═══════════════ -->
+
+      <article class="endpoint" id="register-webhook">
+        <div class="endpoint-head">
+          <span class="verb verb-post">POST</span>
+          <span class="path">/api/accounts/<span class="param">&#123;accountId&#125;</span>/webhooks</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="desc">Register a webhook URL for an account. Caller must own the account.
+          HTTPS URLs only.</p>
+
+          <h4>Request body</h4>
+          <table class="params">
+            <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
+            <tr><td class="name">url</td><td>string</td><td>Must be an absolute HTTPS URL, ≤ 500 chars.</td></tr>
+          </table>
+
+          <h4>Example request</h4>
+          <pre>{ <span class="k">"url"</span>: <span class="s">"https://example.com/webhooks/paycore"</span> }</pre>
+
+          <h4>Example response · 201 Created</h4>
+          <pre>{
+  <span class="k">"id"</span>: <span class="s">"7c3f...a119"</span>,
+  <span class="k">"accountId"</span>: <span class="s">"b6e2b6e0-...7d11"</span>,
+  <span class="k">"url"</span>: <span class="s">"https://example.com/webhooks/paycore"</span>,
+  <span class="k">"isActive"</span>: true,
+  <span class="k">"createdAt"</span>: <span class="s">"2026-07-22T09:21:40Z"</span>
+}</pre>
+          <p class="note">Deliveries are signed with a per-subscription HMAC secret (not returned by this
+          endpoint) — verify the signature header on each incoming delivery.</p>
+
+          <h4>Status codes</h4>
+          <div class="status-list">
+            <span class="status-chip">201 Created</span>
+            <span class="status-chip">401 Unauthorized</span>
+            <span class="status-chip">403 Forbidden</span>
+            <span class="status-chip">404 Not Found</span>
+            <span class="status-chip">422 Unprocessable Entity</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="endpoint" id="deactivate-webhook">
+        <div class="endpoint-head">
+          <span class="verb verb-delete">DELETE</span>
+          <span class="path">/api/accounts/<span class="param">&#123;accountId&#125;</span>/webhooks/<span class="param">&#123;webhookId&#125;</span></span>
+        </div>
+        <div class="endpoint-body">
+          <p class="desc">Deactivate a webhook subscription. Caller must own the account.</p>
+
+          <h4>Status codes</h4>
+          <div class="status-list">
+            <span class="status-chip">204 No Content</span>
+            <span class="status-chip">401 Unauthorized</span>
+            <span class="status-chip">403 Forbidden</span>
+            <span class="status-chip">404 Not Found</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- ═══════════════ ERRORS ═══════════════ -->
+
+      <article class="endpoint" id="errors">
+        <div class="endpoint-head">
+          <span class="path" style="color:var(--brass-hi)">Error format</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="desc">Every error is <code style="font-family:var(--font-mono)">application/problem+json</code>
+          (RFC 7807). Validation failures (422) include a per-field <code style="font-family:var(--font-mono)">errors</code> map.</p>
+          <pre>{
+  <span class="k">"type"</span>: <span class="s">"https://paycore.api/errors/validation-error"</span>,
+  <span class="k">"title"</span>: <span class="s">"Validation Error"</span>,
+  <span class="k">"status"</span>: 422,
+  <span class="k">"detail"</span>: <span class="s">"One or more validation errors occurred."</span>,
+  <span class="k">"instance"</span>: <span class="s">"/api/accounts"</span>,
+  <span class="k">"traceId"</span>: <span class="s">"00-4a2e...-01"</span>,
+  <span class="k">"errors"</span>: {
+    <span class="k">"currency"</span>: [<span class="s">"Currency is required."</span>]
+  }
+}</pre>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</main>
+
+<footer class="wrap">
+  <span>PayCore API · v1</span>
+  <span><a href="/">Home</a> · <a href="/swagger/index.html">Swagger</a></span>
+</footer>
+
+</body>
+</html>

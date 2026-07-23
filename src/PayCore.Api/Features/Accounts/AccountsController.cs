@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using PayCore.Api.Features.Accounts.Models;
+using PayCore.Api.Features.Transfers.Models;
 using PayCore.Api.Infrastructure.Auth;
 
 namespace PayCore.Api.Features.Accounts;
@@ -8,24 +9,16 @@ namespace PayCore.Api.Features.Accounts;
 [ApiController]
 [Route("api/accounts")]
 [Produces("application/json")]
-public class AccountsController : ControllerBase
+public class AccountsController(
+    IAccountService accounts,
+    IOwnerContext owner,
+    IValidator<CreateAccountRequest> createValidator,
+    IValidator<PatchAccountRequest> patchValidator) : ControllerBase
 {
-    private readonly IAccountService _accounts;
-    private readonly IOwnerContext _owner;
-    private readonly IValidator<CreateAccountRequest> _createValidator;
-    private readonly IValidator<PatchAccountRequest> _patchValidator;
-
-    public AccountsController(
-        IAccountService accounts,
-        IOwnerContext owner,
-        IValidator<CreateAccountRequest> createValidator,
-        IValidator<PatchAccountRequest> patchValidator)
-    {
-        _accounts        = accounts;
-        _owner           = owner;
-        _createValidator = createValidator;
-        _patchValidator  = patchValidator;
-    }
+    private readonly IAccountService _accounts = accounts;
+    private readonly IOwnerContext _owner = owner;
+    private readonly IValidator<CreateAccountRequest> _createValidator = createValidator;
+    private readonly IValidator<PatchAccountRequest> _patchValidator = patchValidator;
 
     /// <summary>
     /// Create a new account. This is the only unauthenticated endpoint.
@@ -33,6 +26,7 @@ public class AccountsController : ControllerBase
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(CreateAccountResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Create([FromBody] CreateAccountRequest request)
     {

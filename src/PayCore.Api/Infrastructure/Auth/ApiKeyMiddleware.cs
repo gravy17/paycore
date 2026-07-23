@@ -17,7 +17,12 @@ public class ApiKeyMiddleware
     // Endpoints that do not require authentication
     private static readonly HashSet<string> _exemptPaths = new(StringComparer.OrdinalIgnoreCase)
     {
-        "/api/accounts"   // POST only — checked by method below
+        "/",
+        "/index.html",
+        "/api/accounts",
+        "/swagger/v1/swagger.json",
+        "/swagger/index.html",
+        "/swagger",
     };
 
     public ApiKeyMiddleware(RequestDelegate next, ILogger<ApiKeyMiddleware> logger)
@@ -63,11 +68,9 @@ public class ApiKeyMiddleware
     private static bool IsExempt(HttpContext context)
     {
         var path   = context.Request.Path.Value ?? string.Empty;
-        var method = context.Request.Method;
+        //var method = context.Request.Method;
 
-        // Only POST /api/accounts is unauthenticated
-        return method.Equals("POST", StringComparison.OrdinalIgnoreCase)
-            && path.Equals("/api/accounts", StringComparison.OrdinalIgnoreCase);
+        return _exemptPaths.Contains(path);
     }
 
     private static string? ExtractKey(HttpContext context)

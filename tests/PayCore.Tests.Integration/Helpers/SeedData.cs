@@ -46,7 +46,8 @@ public static class SeedData
         var (srcId, srcApiKey) = await CreateAccountAsync(factory, srcCurrency);
         var (destId, _)        = await CreateAccountAsync(factory, destCurrency);
 
-        // Seed source balance directly — no deposit endpoint by design
+        // Seed source balance directly via DB access — bypasses the funding
+        // endpoint (which is Dev/Staging-gated) so this helper works in any environment.
         using var scope   = factory.Services.CreateScope();
         var db            = scope.ServiceProvider.GetRequiredService<PayCoreDbContext>();
         var srcAccount    = await db.Accounts.FindAsync(srcId);

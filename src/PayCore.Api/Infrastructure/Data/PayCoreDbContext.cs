@@ -28,7 +28,7 @@ public class PayCoreDbContext : DbContext
             e.Property(a => a.CreatedAt).IsRequired();
 
             // Supports future uniqueness per owner+currency and fast owner lookups
-            e.HasIndex(a => new { a.OwnerId, a.Currency });
+            e.HasIndex(a => new { a.OwnerId, a.Currency }).IsUnique();
 
             e.HasMany(a => a.WebhookSubscriptions)
              .WithOne()

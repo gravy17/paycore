@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayCore API</title>
+<meta name="description" content="PayCore is a REST API for moving money between accounts — idempotent transfers, async processing, HMAC-signed webhooks, and a dual-context audit trail.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="wordmark" href="/">PAY<span>CORE</span></a>
+    <div class="pills">
+      <span class="pill">v1</span>
+      <span class="pill">REST · JSON</span>
+      <span class="pill live">API online</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Payments infrastructure API</p>
+    <h1>Every transfer settles once. Every request stays on the record.</h1>
+    <p class="lede">
+      PayCore moves money between accounts over a small REST surface. Transfers are
+      idempotent and processed asynchronously, outbound webhooks are signed with HMAC
+      so subscribers can verify authenticity, and every action is written to an audit
+      trail kept separate from the transactional data it describes. Authenticate with
+      <code>Authorization: ApiKey &lbrace;key&rbrace;</code> — the one exception is creating
+      an account, which is how you receive your key.
+    </p>
+
+    <nav class="ledger" aria-label="API documentation links">
+      <div class="ledger-row">
+        <span class="ledger-tick">01</span>
+        <div class="ledger-body">
+          <strong>Swagger UI</strong>
+          <span>Browse every endpoint and call the API directly from the browser.</span>
+        </div>
+        <a class="btn" href="/swagger/index.html">Open Swagger</a>
+      </div>
+      <div class="ledger-row">
+        <span class="ledger-tick">02</span>
+        <div class="ledger-body">
+          <strong>OpenAPI definition</strong>
+          <span>Raw <code>swagger.json</code> — for client codegen and API tooling.</span>
+        </div>
+        <a class="btn ghost" href="/swagger/v1/swagger.json">View JSON</a>
+      </div>
+      <div class="ledger-row">
+        <span class="ledger-tick">03</span>
+        <div class="ledger-body">
+          <strong>Postman collection</strong>
+          <span>Every request pre-built with variables for base URL, API key, and IDs.</span>
+        </div>
+        <a class="btn ghost" href="/postman/PayCore.postman_collection.json" download>Download .json</a>
+      </div>
+      <div class="ledger-row">
+        <span class="ledger-tick">04</span>
+        <div class="ledger-body">
+          <strong>Postman documentation</strong>
+          <span>Static reference with example requests, responses, and status codes.</span>
+        </div>
+        <a class="btn ghost" href="/docs/">Open docs</a>
+      </div>
+    </nav>
+  </section>
+
+  <section class="block" id="routes">
+    <div class="block-head">
+      <div>
+        <h2>Route hierarchy</h2>
+        <p>All nine endpoints, grouped by resource. Verb color marks the operation type.</p>
+      </div>
+    </div>
+
+    <div class="diagram-frame">
+      <img src="/assets/route-tree.svg" alt="Tree diagram of PayCore API routes: /api/accounts (POST, GET /{id}, PATCH /{id}, GET /{id}/transfers, POST /{id}/fund) with nested /accounts/{id}/webhooks (POST, DELETE /{webhookId}); and /api/transfers (POST, GET /{id}).">
+    </div>
+
+    <div class="legend">
+      <span class="dot"><span class="sw" style="background:#6FA287"></span>GET — read</span>
+      <span class="dot"><span class="sw" style="background:#C6813E"></span>POST — create</span>
+      <span class="dot"><span class="sw" style="background:#6C8FA3"></span>PATCH — modify</span>
+      <span class="dot"><span class="sw" style="background:#B6604F"></span>DELETE — remove</span>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <span>PayCore API · v1</span>
+  <span><a href="/docs/">Documentation</a> · <a href="/swagger/index.html">Swagger</a> · <a href="/postman/PayCore.postman_collection.json">Postman collection</a></span>
+</footer>
+
+</body>
+</html>

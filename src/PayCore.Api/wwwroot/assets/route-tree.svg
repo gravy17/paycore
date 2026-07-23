@@ -1,0 +1,40 @@
+<svg viewBox="0 0 980 430" xmlns="http://www.w3.org/2000/svg" role="img"
+     aria-label="Route hierarchy tree for the PayCore API, showing all endpoints grouped under /api/accounts and /api/transfers">
+  <style>
+    .row  { font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace; font-size: 15px; }
+    .conn { fill: #556059; }
+    .hdr  { fill: #E0A25F; }
+    .path { fill: #E9EDE9; }
+    .desc { fill: #7F9089; font-style: italic; }
+    .v-get    { fill: #6FA287; font-weight: 600; }
+    .v-post   { fill: #C6813E; font-weight: 600; }
+    .v-patch  { fill: #6C8FA3; font-weight: 600; }
+    .v-delete { fill: #B6604F; font-weight: 600; }
+  </style>
+
+  <text class="row hdr" xml:space="preserve" x="20" y="30">/api</text>
+
+  <text class="row" xml:space="preserve" x="20" y="60"><tspan class="conn">├── </tspan><tspan class="hdr">/accounts</tspan></text>
+
+  <text class="row" xml:space="preserve" x="20" y="90"><tspan class="conn">│   ├── </tspan><tspan class="v-post">POST    </tspan><tspan class="path">/accounts                         </tspan><tspan class="desc">create account — public, issues API key</tspan></text>
+
+  <text class="row" xml:space="preserve" x="20" y="120"><tspan class="conn">│   ├── </tspan><tspan class="v-get">GET     </tspan><tspan class="path">/accounts/{id}                    </tspan><tspan class="desc">get account + balance</tspan></text>
+
+  <text class="row" xml:space="preserve" x="20" y="150"><tspan class="conn">│   ├── </tspan><tspan class="v-patch">PATCH   </tspan><tspan class="path">/accounts/{id}                    </tspan><tspan class="desc">deactivate account</tspan></text>
+
+  <text class="row" xml:space="preserve" x="20" y="180"><tspan class="conn">│   ├── </tspan><tspan class="v-get">GET     </tspan><tspan class="path">/accounts/{id}/transfers          </tspan><tspan class="desc">list transfers — filter + paginate</tspan></text>
+
+  <text class="row" xml:space="preserve" x="20" y="210"><tspan class="conn">│   ├── </tspan><tspan class="v-post">POST    </tspan><tspan class="path">/accounts/{id}/fund               </tspan><tspan class="desc">simulate funding — dev/staging only</tspan></text>
+
+  <text class="row" xml:space="preserve" x="20" y="240"><tspan class="conn">│   └── </tspan><tspan class="hdr">/accounts/{id}/webhooks</tspan></text>
+
+  <text class="row" xml:space="preserve" x="20" y="270"><tspan class="conn">│       ├── </tspan><tspan class="v-post">POST    </tspan><tspan class="path">.../webhooks                      </tspan><tspan class="desc">register webhook — https only</tspan></text>
+
+  <text class="row" xml:space="preserve" x="20" y="300"><tspan class="conn">│       └── </tspan><tspan class="v-delete">DELETE  </tspan><tspan class="path">.../webhooks/{webhookId}          </tspan><tspan class="desc">deactivate webhook</tspan></text>
+
+  <text class="row" xml:space="preserve" x="20" y="340"><tspan class="conn">└── </tspan><tspan class="hdr">/transfers</tspan></text>
+
+  <text class="row" xml:space="preserve" x="20" y="370"><tspan class="conn">    ├── </tspan><tspan class="v-post">POST    </tspan><tspan class="path">/transfers                        </tspan><tspan class="desc">initiate transfer — idempotent, async</tspan></text>
+
+  <text class="row" xml:space="preserve" x="20" y="400"><tspan class="conn">    └── </tspan><tspan class="v-get">GET     </tspan><tspan class="path">/transfers/{id}                   </tspan><tspan class="desc">get transfer status</tspan></text>
+</svg>

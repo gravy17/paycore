@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PayCore.Api.Features.Accounts.Models;
 using PayCore.Api.Features.Transfers.ExchangeRates;
 using PayCore.Api.Features.Transfers.Models;
 using PayCore.Api.Features.Webhooks.Models;
@@ -12,7 +13,7 @@ public interface ITransferService
 {
     Task<(TransferResponse response, bool isNew)> InitiateAsync(CreateTransferRequest request, string callerId);
     Task<TransferResponse> GetByIdAsync(Guid id, string callerId);
-    Task ProcessAsync(Transfer transfer);
+    Task ProcessAsync(Guid transferId);
 }
 
 public class TransferService : ITransferService
@@ -180,9 +181,10 @@ public class TransferService : ITransferService
     /// Balance debit + credit + status update committed atomically.
     /// Audit writes happen AFTER the business transaction commits.
     /// </summary>
-    public async Task ProcessAsync(Transfer transfer)
+    public async Task ProcessAsync(Guid transferId)
     {
-        if (transfer.Status != TransferStatus.Pending) return;
+        var transfer = await _db.Transfers.FindAsync(transferId);
+        if (transfer is null || transfer.Status != TransferStatus.Pending) return;
 
         transfer.Status = TransferStatus.Processing;
         await _db.SaveChangesAsync();
@@ -194,14 +196,10 @@ public class TransferService : ITransferService
 
         try
         {
-            var source = await _db.Accounts
-                .FromSqlRaw("SELECT * FROM Accounts WITH (UPDLOCK) WHERE Id = {0}", transfer.SourceAccountId)
-                .FirstOrDefaultAsync()
+            var source = await LoadForUpdateAsync(transfer.SourceAccountId)
                 ?? throw new AccountNotFoundException(transfer.SourceAccountId);
 
-            var destination = await _db.Accounts
-                .FromSqlRaw("SELECT * FROM Accounts WITH (UPDLOCK) WHERE Id = {0}", transfer.DestinationAccountId)
-                .FirstOrDefaultAsync()
+            var destination = await LoadForUpdateAsync(transfer.DestinationAccountId)
                 ?? throw new AccountNotFoundException(transfer.DestinationAccountId);
 
             if (!source.IsActive)
@@ -252,6 +250,26 @@ public class TransferService : ITransferService
 
             await EnqueueWebhookDeliveriesAsync(transfer, "transfer.failed");
         }
+    }
+
+    /// <summary>
+    /// Loads an account for mutation during transfer processing. On real SQL Server,
+    /// this takes an UPDLOCK to prevent two concurrent transfers from racing on the
+    /// same account's balance. UPDLOCK is SQL-Server-specific raw T-SQL — EF's InMemory
+    /// provider (used by integration tests) can't execute *any* raw SQL, so on any other
+    /// provider this falls back to a plain query. There's no real concurrency to guard
+    /// against there anyway, so nothing is lost outside the SQL Server path.
+    /// </summary>
+    private async Task<Account?> LoadForUpdateAsync(Guid accountId)
+    {
+        if (_db.Database.IsSqlServer())
+        {
+            return await _db.Accounts
+                .FromSqlRaw("SELECT * FROM Accounts WITH (UPDLOCK) WHERE Id = {0}", accountId)
+                .FirstOrDefaultAsync();
+        }
+
+        return await _db.Accounts.FirstOrDefaultAsync(a => a.Id == accountId);
     }
 
     private async Task EnqueueWebhookDeliveriesAsync(Transfer transfer, string eventName)

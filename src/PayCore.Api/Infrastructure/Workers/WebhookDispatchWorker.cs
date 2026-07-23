@@ -17,20 +17,17 @@ public class WebhookDispatchWorker : BackgroundService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IConfiguration _config;
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IHmacSignatureService _hmac;
     private readonly ILogger<WebhookDispatchWorker> _logger;
 
     public WebhookDispatchWorker(
         IServiceScopeFactory scopeFactory,
         IConfiguration config,
         IHttpClientFactory httpClientFactory,
-        IHmacSignatureService hmac,
         ILogger<WebhookDispatchWorker> logger)
     {
         _scopeFactory      = scopeFactory;
         _config            = config;
         _httpClientFactory = httpClientFactory;
-        _hmac              = hmac;
         _logger            = logger;
     }
 
@@ -67,23 +64,28 @@ public class WebhookDispatchWorker : BackgroundService
         using var scope = _scopeFactory.CreateScope();
         var auditDb     = scope.ServiceProvider.GetRequiredService<AuditDbContext>();
         var payCoreDb   = scope.ServiceProvider.GetRequiredService<PayCoreDbContext>();
+        var hmac        = scope.ServiceProvider.GetRequiredService<IHmacSignatureService>();
 
-        var now     = DateTimeOffset.UtcNow;
-        var pending = await auditDb.WebhookDeliveries
+        var now       = DateTimeOffset.UtcNow;
+        var candidates = await auditDb.WebhookDeliveries
             .Where(d => !d.Delivered && d.AttemptCount < maxAttempts)
+            .ToListAsync(ct);
+
+        var pending = candidates
             .Where(d => d.LastAttemptAt == null ||
                         d.LastAttemptAt.Value.AddSeconds(
                             backoffConfig[Math.Min(d.AttemptCount, backoffConfig.Length - 1)]) <= now)
-            .ToListAsync(ct);
+            .ToList();
 
         foreach (var delivery in pending)
-            await AttemptDeliveryAsync(delivery, payCoreDb, auditDb, ct);
+            await AttemptDeliveryAsync(delivery, payCoreDb, auditDb, hmac, ct);
     }
 
     private async Task AttemptDeliveryAsync(
         WebhookDelivery delivery,
         PayCoreDbContext payCoreDb,
         AuditDbContext auditDb,
+        IHmacSignatureService hmac,
         CancellationToken ct)
     {
         var subscription = await payCoreDb.WebhookSubscriptions
@@ -100,7 +102,7 @@ public class WebhookDispatchWorker : BackgroundService
             return;
         }
 
-        var signature = _hmac.Sign(subscription.Secret, delivery.Payload);
+        var signature = hmac.Sign(subscription.Secret, delivery.Payload);
         var client    = _httpClientFactory.CreateClient("WebhookClient");
 
         try

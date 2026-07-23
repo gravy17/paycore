@@ -89,3 +89,12 @@ public class ForbiddenException : PayCoreException
     public ForbiddenException(string resource)
         : base($"You do not have permission to access {resource}.") { }
 }
+
+public class DuplicateAccountException : PayCoreException
+{
+    public override int StatusCode => 409;
+    public override string ErrorType => "duplicate-account";
+    public override string Title => "Account Already Exists";
+    public DuplicateAccountException(string ownerId, string currency)
+        : base($"Owner '{ownerId}' already has an account in {currency}.") { }
+}

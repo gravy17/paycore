@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PayCore.Api.Infrastructure.Data;
+using Xunit;
 
 namespace PayCore.Tests.Integration.Helpers;
 
