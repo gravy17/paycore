@@ -253,12 +253,13 @@ public class TransferService : ITransferService
     }
 
     /// <summary>
-    /// Loads an account for mutation during transfer processing. On real SQL Server,
-    /// this takes an UPDLOCK to prevent two concurrent transfers from racing on the
-    /// same account's balance. UPDLOCK is SQL-Server-specific raw T-SQL — EF's InMemory
-    /// provider (used by integration tests) can't execute *any* raw SQL, so on any other
-    /// provider this falls back to a plain query. There's no real concurrency to guard
-    /// against there anyway, so nothing is lost outside the SQL Server path.
+    /// Loads an account for mutation during transfer processing, taking a row lock to
+    /// prevent two concurrent transfers from racing on the same account's balance.
+    /// The locking syntax is provider-specific raw SQL (UPDLOCK on SQL Server, FOR UPDATE
+    /// on Postgres) since neither EF Core nor LINQ has a portable way to express this.
+    /// EF's InMemory provider (used by integration tests) can't execute *any* raw SQL —
+    /// there's no real concurrency to guard against in a single-threaded test run anyway,
+    /// so that path falls back to a plain query.
     /// </summary>
     private async Task<Account?> LoadForUpdateAsync(Guid accountId)
     {
@@ -266,6 +267,17 @@ public class TransferService : ITransferService
         {
             return await _db.Accounts
                 .FromSqlRaw("SELECT * FROM Accounts WITH (UPDLOCK) WHERE Id = {0}", accountId)
+                .FirstOrDefaultAsync();
+        }
+
+        if (_db.Database.IsNpgsql())
+        {
+            // Postgres identifiers are case-sensitive when quoted, and EF Core creates
+            // tables/columns using the exact PascalCase names from the model — so the
+            // raw SQL here must quote them to match, unlike SQL Server's default
+            // case-insensitive collation.
+            return await _db.Accounts
+                .FromSqlRaw("SELECT * FROM \"Accounts\" WHERE \"Id\" = {0} FOR UPDATE", accountId)
                 .FirstOrDefaultAsync();
         }
 

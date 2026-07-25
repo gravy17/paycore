@@ -23,7 +23,7 @@ public class PayCoreDbContext : DbContext
             e.HasKey(a => a.Id);
             e.Property(a => a.OwnerId).HasMaxLength(100).IsRequired();
             e.Property(a => a.Currency).HasMaxLength(3).IsRequired();
-            e.Property(a => a.Balance).HasColumnType("decimal(18,4)").IsRequired();
+            e.Property(a => a.Balance).HasPrecision(18, 4).IsRequired();
             e.Property(a => a.IsActive).HasDefaultValue(true);
             e.Property(a => a.CreatedAt).IsRequired();
 
@@ -42,12 +42,12 @@ public class PayCoreDbContext : DbContext
             e.HasKey(t => t.Id);
             e.Property(t => t.IdempotencyKey).HasMaxLength(100).IsRequired();
             e.Property(t => t.Currency).HasMaxLength(3).IsRequired();
-            e.Property(t => t.Amount).HasColumnType("decimal(18,4)").IsRequired();
-            e.Property(t => t.SourceAmount).HasColumnType("decimal(18,4)").IsRequired();
-            e.Property(t => t.DestinationAmount).HasColumnType("decimal(18,4)").IsRequired();
+            e.Property(t => t.Amount).HasPrecision(18, 4).IsRequired();
+            e.Property(t => t.SourceAmount).HasPrecision(18, 4).IsRequired();
+            e.Property(t => t.DestinationAmount).HasPrecision(18, 4).IsRequired();
 
             // 6 decimal places for FX rate precision
-            e.Property(t => t.ConversionRate).HasColumnType("decimal(18,6)");
+            e.Property(t => t.ConversionRate).HasPrecision(18, 6);
 
             e.Property(t => t.Narration).HasMaxLength(500).IsRequired();
             e.Property(t => t.FailureReason).HasMaxLength(1000);

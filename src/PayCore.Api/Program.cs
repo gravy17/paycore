@@ -22,23 +22,36 @@ builder.Host.UseSerilog((ctx, cfg) =>
 var connectionString = builder.Configuration.GetConnectionString("PayCoreDb")
     ?? throw new InvalidOperationException("Connection string 'PayCoreDb' not found.");
 
-builder.Services.AddDbContext<PayCoreDbContext>(opts =>
-    opts.UseSqlServer(connectionString, sqlOptions =>
-    {
-        sqlOptions.EnableRetryOnFailure(
-            maxRetryCount: 5,
-            maxRetryDelay: TimeSpan.FromSeconds(30),
-            errorNumbersToAdd: null);
-    }));
+var dbProvider = builder.Configuration.GetValue("Database:Provider", "SqlServer")!;
 
-builder.Services.AddDbContext<AuditDbContext>(opts =>
-    opts.UseSqlServer(connectionString, sqlOptions =>
+void ConfigureProvider(DbContextOptionsBuilder opts)
+{
+    switch (dbProvider)
     {
-        sqlOptions.EnableRetryOnFailure(
-            maxRetryCount: 5,
-            maxRetryDelay: TimeSpan.FromSeconds(30),
-            errorNumbersToAdd: null);
-    }));
+        case "SqlServer":
+            opts.UseSqlServer(connectionString, sql =>
+                sql.EnableRetryOnFailure(
+                    maxRetryCount: 5,
+                    maxRetryDelay: TimeSpan.FromSeconds(30),
+                    errorNumbersToAdd: null));
+            break;
+
+        case "Postgres":
+            opts.UseNpgsql(connectionString, npgsql =>
+                npgsql.EnableRetryOnFailure(
+                    maxRetryCount: 5,
+                    maxRetryDelay: TimeSpan.FromSeconds(30),
+                    errorCodesToAdd: null));
+            break;
+
+        default:
+            throw new InvalidOperationException(
+                $"Unknown Database:Provider '{dbProvider}'. Expected 'SqlServer' or 'Postgres'.");
+    }
+}
+
+builder.Services.AddDbContext<PayCoreDbContext>(ConfigureProvider);
+builder.Services.AddDbContext<AuditDbContext>(ConfigureProvider);
 
 // ── Auth ──────────────────────────────────────────────────────────────────
 // OwnerContext is scoped — holds the resolved OwnerId for the current request

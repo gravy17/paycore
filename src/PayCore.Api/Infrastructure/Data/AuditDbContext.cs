@@ -28,7 +28,7 @@ public class AuditDbContext : DbContext
             // EntityId is NOT a FK — audit log is append-only,
             // not a relational join target
             e.Property(a => a.EntityId).IsRequired();
-            e.Property(a => a.Details).HasColumnType("nvarchar(max)").IsRequired();
+            e.Property(a => a.Details).IsRequired();
             e.Property(a => a.OccurredAt).IsRequired();
 
             // Fast lookup of all events for a given entity
@@ -39,7 +39,7 @@ public class AuditDbContext : DbContext
         modelBuilder.Entity<WebhookDelivery>(e =>
         {
             e.HasKey(w => w.Id);
-            e.Property(w => w.Payload).HasColumnType("nvarchar(max)").IsRequired();
+            e.Property(w => w.Payload).IsRequired();
             e.Property(w => w.CreatedAt).IsRequired();
 
             e.HasIndex(w => new { w.Delivered, w.AttemptCount });

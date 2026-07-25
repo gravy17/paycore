@@ -5,34 +5,31 @@ services:
       - "8080:8080"
       - "8081:8081"
     depends_on:
-      sqlserver:
+      postgres:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      ConnectionStrings__PaycoreDb: "Server=sqlserver;Database=${DB_NAME};User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;Encrypt=False;"
+      Database__Provider: "Postgres"
+      ConnectionStrings__PayCoreDb: "Host=postgres;Port=5432;Database=${DB_NAME};Username=postgres;Password=${POSTGRES_PASSWORD}"
       Features__AllowSimulatedFunding: "${SIMULATED_FUNDING_ENABLED}"
 
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: paycore-sqlserver
+  postgres:
+    image: postgres:17-alpine
+    container_name: paycore-postgres
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_PID: "Developer"
-      SA_PASSWORD: ${SA_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "1433:1433"
+      - "5432:5432"
     volumes:
-      - sqlserver-data:/var/opt/mssql
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $$SA_PASSWORD -C -Q 'SELECT 1' || exit 1"
-        ]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${DB_NAME}"]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 20s
+      start_period: 10s
 
 volumes:
-  sqlserver-data:
+  postgres-data:
